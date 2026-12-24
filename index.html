@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Studio Velo</title>
+<style>
+  html,body{margin:0;height:100%;background:#070b16;color:#e8eefc;font:15px/1.3 system-ui,sans-serif}
+  canvas{width:100%;height:100%;display:block;touch-action:none}
+  .bar{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
+  .bar div{background:#10182acc;border:1px solid #2c3d66;border-radius:10px;padding:4px 8px;font-size:11px;color:#9aabc8}
+  .bar b{display:block;color:#fff;font-size:13px}
+  .dock{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:#12182ce6;border:1px solid #3a5690;border-radius:16px;padding:8px}
+  button{border:0;border-radius:999px;min-height:36px;padding:0 12px;background:#e8eefc;color:#10131c}
+  h2,p{margin:0} h2{font-size:16px} p{color:#9aabc8;font-size:12px}
+  aside{position:fixed;left:10px;right:10px;bottom:78px;background:#12182cf2;border:1px solid #3a5690;border-radius:14px;padding:10px}
+  pre{white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;max-height:28dvh;overflow:auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar"><div>Omzet<b>€0</b></div><div>Leads<b>0</b></div><div>Offertes<b>0</b></div><div>Klanten<b>0</b></div></div>
+<div class="dock"><button id="back" type="button">Overzicht</button><div><h2 id="where">Studio Velo</h2><p id="sub">9 werknemers. Tik een bureau.</p></div></div>
+<aside id="sheet" hidden><h3 id="who"></h3><pre id="out"></pre><button id="copy" type="button">Kopieer</button></aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const PEOPLE = [
+  ["Speur","Onderzoek","Verkoop",-7.2,-5.2,"VOORBEELD, niet verstuurd.\n\nMini-audit voor [vak] in [plaats]."],
+  ["Werv","Outreach","Verkoop",-5.2,-3.4,"VOORBEELD, niet verstuurd.\n\nEen pagina voor [bedrijf]. €349."],
+  ["Volger","Opvolging","Verkoop",-7.2,-2.2,"VOORBEELD, niet verstuurd.\n\nDemo staat klaar. Nog niet verstuurd."],
+  ["Bouwer","Website","Productie",5.2,-5.2,"Demopagina.\nTitel: [bedrijf]\nKop: [vak] in [plaats]\nKnop: Bel."],
+  ["Pen","Tekst","Productie",7.2,-3.4,"VOORBEELD.\n\n[Bedrijf] doet [vak] in [plaats]."],
+  ["Poster","Social","Productie",5.2,-2.2,"VOORBEELD, niet geplaatst.\nEigen foto, werkgebied, één zin."],
+  ["Bieder","Offerte","Directie",-1.8,4.4,"OFFERTECONCEPT, niet verstuurd.\nPagina €349. Plus €549. Onderhoud €29."],
+  ["Reken","Factuur","Directie",1.8,4.4,"Nog geen factuur. Omzet is €0."],
+  ["Kluis","Verslagen","Directie",0,6.2,"Kluis is leeg. Geen klant, geen betaling."]
+];
+const ROOMS=[["Verkoop",-6.2,-3.8,6.4,5.4],["Productie",6.2,-3.8,6.4,5.4],["Directie",0,5.2,7.2,4.6]];
+const canvas=document.getElementById("c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x070b16);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,0.1,120);
+camera.position.set(0,22,16);
+const controls=new OrbitControls(camera,canvas);
+controls.maxPolarAngle=Math.PI/2.2; controls.minDistance=6; controls.maxDistance=36; controls.enableDamping=true;
+scene.add(new THREE.AmbientLight(0x9eb4ff,0.55));
+const sun=new THREE.DirectionalLight(0xfff1dc,1.15); sun.position.set(6,18,8); scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(22,18), new THREE.MeshStandardMaterial({color:0x121a30}));
+floor.rotation.x=-Math.PI/2; scene.add(floor);
+scene.add(new THREE.GridHelper(22,22,0x31456e,0x1c2948));
+function label(t){const c=document.createElement("canvas"); c.width=512; c.height=128; const g=c.getContext("2d"); g.fillStyle="#071018"; g.fillRect(0,0,512,128); g.fillStyle="#fff"; g.font="bold 64px sans-serif"; g.fillText(t,24,84); const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; return tex;}
+for (const [name,x,z,w,d] of ROOMS){
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(w,0.08,d), new THREE.MeshStandardMaterial({color:0x1b2b4e}));
+  pad.position.set(x,0.04,z); pad.userData={kind:"pad",dept:name,x,z}; scene.add(pad);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.2,0.55), new THREE.MeshBasicMaterial({map:label(name)}));
+  sign.position.set(x,1.6,z-d/2+0.2); sign.rotation.x=-0.4; scene.add(sign);
+}
+const desks=[], typers=[];
+for (const [name,role,dept,x,z,text] of PEOPLE){
+  const g=new THREE.Group();
+  const top=new THREE.Mesh(new THREE.BoxGeometry(1.55,0.1,0.95), new THREE.MeshStandardMaterial({color:0xe07a3d}));
+  top.position.y=0.72;
+  const mon=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.46,0.05), new THREE.MeshStandardMaterial({color:0x071018,emissive:0x123055}));
+  mon.position.set(0,1.15,-0.22);
+  const shirt=dept==="Verkoop"?0x3d7dff:dept==="Productie"?0x2f8f6b:0x1d3a66;
+  const cloth=new THREE.MeshStandardMaterial({color:shirt});
+  const skin=new THREE.MeshStandardMaterial({color:0xf0c9a0});
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.34,0.16), cloth); torso.position.set(0,0.95,0.42);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.14,16,12), skin); head.position.set(0,1.26,0.42);
+  const armL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.22,0.08), cloth); armL.position.set(-0.22,0.9,0.5);
+  const armR=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.22,0.08), cloth); armR.position.set(0.22,0.9,0.5);
+  const badge=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.28), new THREE.MeshBasicMaterial({map:label(name)}));
+  badge.position.set(0,1.62,0.42); badge.rotation.x=-0.5;
+  g.add(top,mon,torso,head,armL,armR,badge);
+  g.position.set(x,0,z);
+  g.userData={kind:"desk",name,role,dept,text};
+  scene.add(g); desks.push({x,z,name,role,text}); typers.push(armL,armR);
+}
+const leader=new THREE.Group();
+const lb=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.42,0.18), new THREE.MeshStandardMaterial({color:0x9fd7ff})); lb.position.y=0.7;
+const lh=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12), new THREE.MeshStandardMaterial({color:0xf0c9a0})); lh.position.y=1.08;
+leader.add(lb,lh); scene.add(leader);
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+let down=null, goal=null, step=0, pause=0;
+const sheet=document.getElementById("sheet");
+function show(name,role,dept,text){document.getElementById("who").textContent=name+" · "+role; document.getElementById("out").textContent=text; sheet.hidden=false; document.getElementById("where").textContent=dept; document.getElementById("sub").textContent=name+" · "+role;}
+canvas.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointerup",e=>{
+  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>10) return;
+  const r=canvas.getBoundingClientRect();
+  mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1;
+  ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObjects(scene.children,true)[0]; if(!hit) return;
+  let o=hit.object; while(o&&!o.userData.kind) o=o.parent; if(!o) return;
+  if(o.userData.kind==="desk"){show(o.userData.name,o.userData.role,o.userData.dept,o.userData.text); goal=new THREE.Vector3(o.position.x+2.2,6.5,o.position.z+4); controls.target.set(o.position.x,0.8,o.position.z);}
+  else {sheet.hidden=true; document.getElementById("where").textContent=o.userData.dept; goal=new THREE.Vector3(o.userData.x,9,o.userData.z+7); controls.target.set(o.userData.x,0,o.userData.z);}
+});
+document.getElementById("back").onclick=()=>{sheet.hidden=true; document.getElementById("where").textContent="Studio Velo"; document.getElementById("sub").textContent="9 werknemers. Tik een bureau."; goal=new THREE.Vector3(0,22,16); controls.target.set(0,0,0);};
+document.getElementById("copy").onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById("out").textContent||"");}catch(e){} document.getElementById("copy").textContent="Gekopieerd";};
+function resize(){const w=innerWidth,h=innerHeight; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);}
+addEventListener("resize",resize); resize();
+renderer.setAnimationLoop(()=>{
+  pause++; if(pause>140){pause=0; const d=desks[step%desks.length]; step++; if(sheet.hidden) document.getElementById("sub").textContent="Leider bij "+d.name+" · "+d.role;}
+  const t=performance.now()/180; for(const a of typers) a.rotation.x=Math.sin(t+a.position.x)*0.35;
+  const d=desks[Math.max(step-1,0)%desks.length];
+  leader.position.x+=(d.x-leader.position.x)*0.03; leader.position.z+=(d.z-leader.position.z)*0.03;
+  if(goal) camera.position.lerp(goal,0.08);
+  controls.update(); renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>
