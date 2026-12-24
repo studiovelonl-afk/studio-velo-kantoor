@@ -2,6 +2,8 @@
 
 Gratis statische 3D-kantoorpagina. Omzet blijft €0. Niets wordt verstuurd.
 
+Elke bot heeft een checklist van 3 stappen en een bewerkbaar concept. Afgeronde verslagen gaan via de Leider naar de lokale Kluis. Alles blijft in de browser.
+
 De pagina gebruikt alleen `index.html` en laadt Three.js vanaf jsDelivr. Er is geen buildstap.
 
 ## GitHub Pages
