@@ -29,6 +29,10 @@ describe("Cloudflare Pages and Workers", () => {
     const wrangler = readFileSync(resolve(root, "wrangler.toml"), "utf8");
     assert.match(wrangler, /pages_build_output_dir = "\.\/public"/);
     assert.match(wrangler, /main = "src\/worker.mjs"/);
+    assert.match(wrangler, /binding = "DB"/);
+    assert.match(wrangler, /database_name = "studio-velo-db"/);
+    assert.match(wrangler, /database_id = "2ce10806-3c30-4cc6-a0a7-972d3777092e"/);
+    assert.equal(existsSync(resolve(root, "migrations/0001_init.sql")), true);
     const headers = readFileSync(resolve(root, "public/_headers"), "utf8");
     assert.match(headers, /X-Content-Type-Options: nosniff/);
     assert.match(headers, /Content-Security-Policy:/);
@@ -42,6 +46,8 @@ describe("Cloudflare Pages and Workers", () => {
     const body = await health.json();
     assert.equal(body.ok, true);
     assert.equal(body.omzet, "€0");
+    assert.equal(body.opslag, "geheugen");
+    assert.equal(body.uptimeSeconden >= 0 && body.uptimeSeconden < 300, true);
     assert.equal(JSON.stringify(body).includes("VELO_ENV_KEY"), false);
 
     const index = await onApiIndex({ request: req("/api") });

@@ -45,6 +45,27 @@ describe("static frontend and launch integrity", () => {
     assert.equal(/testimonial|5 sterren|omzet €[1-9]/i.test(html + office), false);
   });
 
+  it("exposes the five verified PayPal package links", () => {
+    const catalog = read("src/catalog.mjs");
+    const fallback = read("public/js/fallback-catalog.js");
+    const panel = read("public/js/tasks-panel.js");
+    const links = [
+      "https://www.paypal.com/ncp/payment/PLB-AFD5DCCXFW7V",
+      "https://www.paypal.com/ncp/payment/9WN28VY66UVGW",
+      "https://www.paypal.com/ncp/payment/9KE9HH6LLW7J6",
+      "https://www.paypal.com/ncp/payment/8FZPN9YS7XMP4",
+      "https://www.paypal.com/ncp/payment/DWTMNGSXNK5UW"
+    ];
+    for (const href of links) {
+      assert.equal(catalog.includes(href), true, href);
+      assert.equal(fallback.includes(href), true, href);
+    }
+    assert.match(panel, /Direct bestellen/);
+    assert.match(panel, /setAttribute\("target", "_blank"\)/);
+    assert.match(panel, /setAttribute\("rel", "noopener noreferrer"\)/);
+    assert.match(panel, /paypalUrl/);
+  });
+
   it("configures Netlify redirects and security headers", () => {
     const toml = read("netlify.toml");
     assert.match(toml, /publish = "public"/);

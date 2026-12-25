@@ -52,7 +52,8 @@ export const PACKAGES = [
     afdeling: "websites",
     prijs: 349,
     eenheid: "eenmalig",
-    weergave: "€349"
+    weergave: "€349",
+    paypalUrl: "https://www.paypal.com/ncp/payment/9WN28VY66UVGW"
   },
   {
     id: "plus",
@@ -60,7 +61,8 @@ export const PACKAGES = [
     afdeling: "websites",
     prijs: 549,
     eenheid: "eenmalig",
-    weergave: "€549"
+    weergave: "€549",
+    paypalUrl: "https://www.paypal.com/ncp/payment/9KE9HH6LLW7J6"
   },
   {
     id: "onderhoud",
@@ -76,7 +78,8 @@ export const PACKAGES = [
     afdeling: "snelscan",
     prijs: 29,
     eenheid: "eenmalig",
-    weergave: "€29"
+    weergave: "€29",
+    paypalUrl: "https://www.paypal.com/ncp/payment/PLB-AFD5DCCXFW7V"
   },
   {
     id: "hardening-basis",
@@ -84,7 +87,8 @@ export const PACKAGES = [
     afdeling: "beveiliging",
     prijs: 349,
     eenheid: "eenmalig",
-    weergave: "€349"
+    weergave: "€349",
+    paypalUrl: "https://www.paypal.com/ncp/payment/8FZPN9YS7XMP4"
   },
   {
     id: "backend-test",
@@ -92,7 +96,8 @@ export const PACKAGES = [
     afdeling: "backend-qa",
     prijs: 695,
     eenheid: "eenmalig",
-    weergave: "€695"
+    weergave: "€695",
+    paypalUrl: "https://www.paypal.com/ncp/payment/DWTMNGSXNK5UW"
   },
   {
     id: "legacy",

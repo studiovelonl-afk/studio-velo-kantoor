@@ -28,7 +28,7 @@ export function initTasksPanel() {
     chip.classList.toggle("live", live);
     const env = bundle.health?.omgeving || {};
     statusEl.textContent = live
-      ? `API ${bundle.health.status} · v${bundle.health.versie} · env ${env.encryptedConfigLoaded ? "versleuteld geladen" : env.bron || "process.env"}`
+      ? `API ${bundle.health.status} · v${bundle.health.versie} · opslag ${bundle.health.opslag || "geheugen"} · env ${env.encryptedConfigLoaded ? "versleuteld geladen" : env.bron || "process.env"}`
       : "Geen API bereikbaar. Pakketten en interne taken komen uit de lokale catalogus. Omzet blijft €0.";
 
     document.getElementById("statOmzet").textContent = bundle.state?.cijfers?.omzet?.weergave || "€0";
@@ -61,8 +61,13 @@ export function initTasksPanel() {
       const meta = document.createElement("span");
       meta.className = "muted";
       meta.textContent = `${task.afdeling} · ${task.status}`;
-      row.append(title, meta);
-      row.addEventListener("click", async () => {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "mini";
+      toggle.textContent = "Status: " + task.status;
+      toggle.title = "Zet status op " + (NEXT[task.status] || "open");
+      const cycle = async (event) => {
+        event?.stopPropagation();
         if (!bundle.live) {
           task.status = NEXT[task.status] || "open";
           render();
@@ -71,11 +76,15 @@ export function initTasksPanel() {
         try {
           const updated = await patchTask(task.id, { status: NEXT[task.status] || "open" });
           Object.assign(task, updated.taak);
+          render();
           await refresh();
         } catch (err) {
           statusEl.textContent = err.message;
         }
-      });
+      };
+      toggle.addEventListener("click", cycle);
+      row.append(title, toggle, meta);
+      row.addEventListener("click", cycle);
       listEl.appendChild(row);
     }
 
@@ -87,8 +96,17 @@ export function initTasksPanel() {
       title.textContent = pkg.naam + " · " + pkg.weergave;
       const meta = document.createElement("span");
       meta.className = "muted";
-      meta.textContent = "Studio Velo · geen verzonnen klantprijs";
+      meta.textContent = "Studio Velo · geen verzonnen klantprijs · omzet blijft €0 tot er echt betaald is";
       row.append(title, meta);
+      if (pkg.paypalUrl) {
+        const buy = document.createElement("a");
+        buy.className = "pkg-buy";
+        buy.href = pkg.paypalUrl;
+        buy.setAttribute("target", "_blank");
+        buy.setAttribute("rel", "noopener noreferrer");
+        buy.textContent = "Direct bestellen";
+        row.appendChild(buy);
+      }
       pkgEl.appendChild(row);
     }
   }

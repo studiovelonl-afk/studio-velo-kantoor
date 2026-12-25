@@ -44,6 +44,14 @@ export function createFileStore(filePath) {
       write(tasks);
       return clone(tasks[idx]);
     },
+    delete(id) {
+      const tasks = read();
+      const idx = tasks.findIndex((t) => t.id === id);
+      if (idx < 0) return null;
+      const [removed] = tasks.splice(idx, 1);
+      write(tasks);
+      return clone(removed);
+    },
     reset(next = seedTasks()) {
       write(clone(next));
     }

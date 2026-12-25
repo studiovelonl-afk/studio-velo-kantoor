@@ -1,19 +1,51 @@
 import { createApiHandler } from "./api-handler.mjs";
+import { createD1Store, hasD1Binding } from "./d1-store.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 
-let handleApi;
+let memoryHandler;
+const d1Handlers = new WeakMap();
+
+const DEFAULT_ENV_STATE = {
+  encryptedConfigLoaded: false,
+  source: "process.env"
+};
 
 export function getEdgeApiHandler(options = {}) {
-  if (!handleApi || options.reset) {
-    handleApi = createApiHandler({
+  if (options.reset) {
+    memoryHandler = null;
+  }
+
+  const envState = options.envState || DEFAULT_ENV_STATE;
+  const db = options.env?.DB || options.db;
+
+  if (hasD1Binding({ DB: db })) {
+    if (options.store) {
+      return createApiHandler({
+        store: options.store,
+        envState,
+        opslag: "cloudflare-d1"
+      });
+    }
+    let handler = d1Handlers.get(db);
+    if (!handler || options.reset) {
+      handler = createApiHandler({
+        store: createD1Store(db),
+        envState,
+        opslag: "cloudflare-d1"
+      });
+      d1Handlers.set(db, handler);
+    }
+    return handler;
+  }
+
+  if (!memoryHandler || options.reset) {
+    memoryHandler = createApiHandler({
       store: options.store || createMemoryStore(),
-      envState: options.envState || {
-        encryptedConfigLoaded: false,
-        source: "process.env"
-      }
+      envState,
+      opslag: "geheugen"
     });
   }
-  return handleApi;
+  return memoryHandler;
 }
 
 export async function handleEdgeRequest(request, options = {}) {
