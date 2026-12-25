@@ -19,12 +19,12 @@ export const FALLBACK_STATE = {
     { id: "directie", naam: "Directie", kort: "Offerte, financiën en kluis", kleur: "#f59e0b" }
   ],
   pakketten: [
-    { id: "pagina", naam: "Pagina", afdeling: "websites", weergave: "€349" },
-    { id: "plus", naam: "Plus", afdeling: "websites", weergave: "€549" },
+    { id: "pagina", naam: "Pagina", afdeling: "websites", weergave: "€349", paypalUrl: "https://www.paypal.com/ncp/payment/9WN28VY66UVGW" },
+    { id: "plus", naam: "Plus", afdeling: "websites", weergave: "€549", paypalUrl: "https://www.paypal.com/ncp/payment/9KE9HH6LLW7J6" },
     { id: "onderhoud", naam: "Onderhoud", afdeling: "websites", weergave: "€29/mnd" },
-    { id: "snelscan", naam: "SnelScan", afdeling: "snelscan", weergave: "€29" },
-    { id: "hardening-basis", naam: "Quickscan & Hardening Basis", afdeling: "beveiliging", weergave: "€349" },
-    { id: "backend-test", naam: "Backend Test- & Stabiliteitspakket", afdeling: "backend-qa", weergave: "€695" },
+    { id: "snelscan", naam: "SnelScan", afdeling: "snelscan", weergave: "€29", paypalUrl: "https://www.paypal.com/ncp/payment/PLB-AFD5DCCXFW7V" },
+    { id: "hardening-basis", naam: "Quickscan & Hardening Basis", afdeling: "beveiliging", weergave: "€349", paypalUrl: "https://www.paypal.com/ncp/payment/8FZPN9YS7XMP4" },
+    { id: "backend-test", naam: "Backend Test- & Stabiliteitspakket", afdeling: "backend-qa", weergave: "€695", paypalUrl: "https://www.paypal.com/ncp/payment/DWTMNGSXNK5UW" },
     { id: "legacy", naam: "Legacy Modernisering", afdeling: "legacy", weergave: "op offerte" }
   ],
   taken: { totaal: 7, open: 7, bezig: 0, klaar: 0 }

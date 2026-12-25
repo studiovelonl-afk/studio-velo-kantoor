@@ -3,7 +3,13 @@ import { applySecurityHeaders, analyzeSecurityHeaders } from "./security-headers
 import { parseJsonBody } from "./sanitize.mjs";
 import { validateNewTask, validateTaskPatch } from "./memory-store.mjs";
 
-const startedAt = Date.now();
+let startedAt = Date.now();
+
+function uptimeSeconden() {
+  const now = Date.now();
+  if (!startedAt) startedAt = now;
+  return Math.max(0, Math.floor((now - startedAt) / 1000));
+}
 
 function json(status, body, extraHeaders = {}) {
   return {
@@ -37,8 +43,9 @@ export function normalizeApiPath(pathname) {
   return path;
 }
 
-export function createApiHandler({ store, envState = {}, version = VERSION } = {}) {
+export function createApiHandler({ store, envState = {}, version = VERSION, opslag } = {}) {
   if (!store) throw new Error("Takenopslag ontbreekt.");
+  const storageBackend = opslag || (store.kind === "d1" ? "cloudflare-d1" : "geheugen");
 
   return async function handleApi(request) {
     const method = String(request.method || "GET").toUpperCase();
@@ -51,7 +58,8 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
         service: "studio-velo-kantoor",
         status: "ok",
         versie: version,
-        uptimeSeconden: Math.max(0, Math.round((Date.now() - startedAt) / 1000)),
+        uptimeSeconden: uptimeSeconden(),
+        opslag: storageBackend,
         omgeving: {
           encryptedConfigLoaded: Boolean(envState.encryptedConfigLoaded),
           bron: envState.source || "process.env"
@@ -62,7 +70,7 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
 
     if (path === "/office/state") {
       if (method !== "GET" && method !== "HEAD") return methodNotAllowed("GET, HEAD");
-      const tasks = store.list();
+      const tasks = await store.list();
       return json(200, {
         ok: true,
         studio: "Studio Velo",
@@ -77,7 +85,7 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
 
     if (path === "/tasks") {
       if (method === "GET" || method === "HEAD") {
-        const tasks = store.list();
+        const tasks = await store.list();
         return json(200, { ok: true, taken: tasks, samenvatting: summarizeTasks(tasks) });
       }
       if (method === "POST") {
@@ -85,7 +93,7 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
         if (!parsed.ok) return json(400, { ok: false, error: parsed.error });
         const valid = validateNewTask(parsed.value);
         if (!valid.ok) return json(400, { ok: false, error: valid.error });
-        const created = store.create(valid.task);
+        const created = await store.create(valid.task);
         return json(201, { ok: true, taak: created });
       }
       return methodNotAllowed("GET, HEAD, POST");
@@ -95,7 +103,7 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
     if (taskMatch) {
       const id = taskMatch[1];
       if (method === "GET" || method === "HEAD") {
-        const task = store.get(id);
+        const task = await store.get(id);
         if (!task) return json(404, { ok: false, error: "Taak niet gevonden." });
         return json(200, { ok: true, taak: task });
       }
@@ -104,11 +112,19 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
         if (!parsed.ok) return json(400, { ok: false, error: parsed.error });
         const valid = validateTaskPatch(parsed.value);
         if (!valid.ok) return json(400, { ok: false, error: valid.error });
-        const updated = store.update(id, valid.patch);
+        const updated = await store.update(id, valid.patch);
         if (!updated) return json(404, { ok: false, error: "Taak niet gevonden." });
         return json(200, { ok: true, taak: updated });
       }
-      return methodNotAllowed("GET, HEAD, PATCH");
+      if (method === "DELETE") {
+        if (typeof store.delete !== "function") {
+          return methodNotAllowed("GET, HEAD, PATCH");
+        }
+        const removed = await store.delete(id);
+        if (!removed) return json(404, { ok: false, error: "Taak niet gevonden." });
+        return json(200, { ok: true, verwijderd: id, taak: removed });
+      }
+      return methodNotAllowed("GET, HEAD, PATCH, DELETE");
     }
 
     if (path === "/security/headers-check") {
@@ -133,6 +149,7 @@ export function createApiHandler({ store, envState = {}, version = VERSION } = {
           "POST /api/tasks",
           "GET /api/tasks/:id",
           "PATCH /api/tasks/:id",
+          "DELETE /api/tasks/:id",
           "POST /api/security/headers-check"
         ]
       });

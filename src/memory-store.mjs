@@ -30,6 +30,12 @@ export function createMemoryStore(initial = seedTasks()) {
       tasks[idx] = { ...tasks[idx], ...clone(patch) };
       return clone(tasks[idx]);
     },
+    delete(id) {
+      const idx = tasks.findIndex((t) => t.id === id);
+      if (idx < 0) return null;
+      const [removed] = tasks.splice(idx, 1);
+      return clone(removed);
+    },
     reset(next = seedTasks()) {
       tasks = clone(next);
     }

@@ -4,7 +4,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      return handleEdgeRequest(request);
+      return handleEdgeRequest(request, { env });
     }
     if (env?.ASSETS?.fetch) {
       const asset = await env.ASSETS.fetch(request);

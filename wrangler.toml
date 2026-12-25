@@ -9,3 +9,9 @@ directory = "./public"
 binding = "ASSETS"
 not_found_handling = "404-page"
 run_worker_first = ["/api", "/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "studio-velo-db"
+database_id = "2ce10806-3c30-4cc6-a0a7-972d3777092e"
+migrations_dir = "migrations"

@@ -22,6 +22,8 @@ describe("backend API", () => {
     assert.equal(body.status, "ok");
     assert.equal(body.versie, "2.0.0");
     assert.equal(typeof body.uptimeSeconden, "number");
+    assert.equal(body.uptimeSeconden >= 0 && body.uptimeSeconden < 300, true);
+    assert.equal(body.opslag, "geheugen");
     assert.equal(body.omgeving.encryptedConfigLoaded, true);
     assert.equal(body.omzet, "€0");
     assert.equal(JSON.stringify(body).includes("VELO_ENV_KEY"), false);

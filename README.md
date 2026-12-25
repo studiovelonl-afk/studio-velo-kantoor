@@ -28,11 +28,12 @@ Tests: `npm test`
 
 | Methode | Pad | Doel |
 |---|---|---|
-| GET | `/api/health` | Status, uptime, versie, of versleutelde env geladen is. Nooit geheime waarden. |
+| GET | `/api/health` | Status, uptime, versie, opslag (`cloudflare-d1` of `geheugen`) en of versleutelde env geladen is. Nooit geheime waarden. |
 | GET | `/api/office/state` | Afdelingen, pakketten, €0-cijfers, takensamenvatting |
 | GET | `/api/tasks` | Takenlijst |
 | POST | `/api/tasks` | Taak maken (`titel`, `afdeling`) |
 | PATCH | `/api/tasks/:id` | Status of titel bijwerken |
+| DELETE | `/api/tasks/:id` | Taak verwijderen |
 | POST | `/api/security/headers-check` | Lokale score van aangeleverde headers. Geen externe scan. |
 
 Op Netlify gaan `/api/*` via `netlify.toml` naar `/.netlify/functions/api/...`.
@@ -82,7 +83,17 @@ Workers met static assets:
 npx wrangler deploy
 ```
 
-`wrangler.toml` wijst naar `src/worker.mjs` en `public`. `public/_headers` zet dezelfde security headers als de Node-server. Op Cloudflare blijven taken in het geheugen van de isolate, net als op Netlify Functions. Omzet blijft €0.
+`wrangler.toml` wijst naar `src/worker.mjs` en `public`, met D1-binding `DB` naar `studio-velo-db`. `public/_headers` zet dezelfde security headers als de Node-server.
+
+Op Cloudflare Pages/Workers gaan taken naar D1 (`migrations/0001_init.sql`). Als de tabel leeg is, zet de API de 7 interne starttaken. `GET /api/health` meldt `"opslag": "cloudflare-d1"`. Lokaal (`npm start`) en in tests zonder D1 blijft de opslag in geheugen of het lokale bestand, met `"opslag": "geheugen"`.
+
+Migratie toepassen (eenmalig, als de tabel nog ontbreekt):
+
+```bash
+npx wrangler d1 execute studio-velo-db --remote --file=migrations/0001_init.sql
+```
+
+Omzet blijft €0.
 
 ## Waarheid
 
