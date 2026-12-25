@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Studio Velo kantoor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b16'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2322d3ee' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23fbbf24'/%3E%3Cpath d='M14 44c6-10 30-10 36 0' fill='none' stroke='%2334d399' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/css/office.css" />
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div class="stats">
+  <div>Omzet<b id="statOmzet">€0</b></div>
+  <div>Leads<b id="statLeads">0</b></div>
+  <div>Offertes<b id="statOffertes">0</b></div>
+  <div>Klanten<b id="statKlanten">0</b></div>
+  <div>Taken<b id="statTaken">—</b></div>
+  <div class="live off" id="backendChip">Backend: controleren…</div>
+  <div class="rule">Niets wordt verstuurd · geen verzonnen cijfers</div>
+</div>
+<div class="hud-btns">
+  <button class="tasks-btn" id="tasksBtn" type="button">Taken</button>
+  <button class="team-btn" id="teamBtn" type="button">Team</button>
+</div>
+<aside class="panel" id="tasksPanel" aria-label="Taken en backendstatus">
+  <header><h3>Taken &amp; backend</h3><button class="close" id="tasksClose" type="button">Sluit</button></header>
+  <p class="status-line" id="backendStatus">Backendstatus laden…</p>
+  <div class="summary" id="officeTruth">Omzet €0. Geen klanten, geen reviews, niets wordt verstuurd.</div>
+  <div class="tabs">
+    <button type="button" class="on" data-panel="taken">Taken</button>
+    <button type="button" data-panel="pakketten">Pakketten</button>
+    <button type="button" data-panel="headers">Headers</button>
+  </div>
+  <div id="paneTaken">
+    <form id="taskForm">
+      <input id="taskTitle" maxlength="140" placeholder="Nieuwe interne taak" />
+      <select id="taskDept"></select>
+      <button type="submit">Taak toevoegen</button>
+    </form>
+    <div class="task-list" id="taskList"></div>
+  </div>
+  <div id="panePakketten" class="hidden">
+    <div class="pkg-list" id="pkgList"></div>
+  </div>
+  <div id="paneHeaders" class="hidden">
+    <p class="muted">Plak response-headers. De check blijft lokaal: er wordt geen externe site gescand.</p>
+    <textarea id="headerInput" spellcheck="false" placeholder="Content-Security-Policy: default-src 'self'&#10;X-Content-Type-Options: nosniff"></textarea>
+    <button type="button" id="headerCheckBtn">Headers beoordelen</button>
+    <div class="summary" id="headerResult">Nog geen lokale headercheck uitgevoerd.</div>
+  </div>
+</aside>
+<aside class="team" id="team" aria-label="Team en activiteit">
+  <header><h3>Team / Activiteit</h3><button class="close" id="teamClose" type="button">Sluit</button></header>
+  <div class="summary" id="teamSummary">0/48 stappen afgerond · 0 verslagen in Kluis</div>
+  <div class="tabs">
+    <button type="button" class="on" data-tab="team">Team</button>
+    <button type="button" data-tab="kluis">Kluis-archief</button>
+  </div>
+  <div id="teamPane">
+    <div class="filters" id="filters">
+      <button type="button" class="on" data-filter="all">Alles</button>
+    </div>
+    <div class="roster" id="roster"></div>
+    <ul class="feed" id="feed"></ul>
+  </div>
+  <div id="archivePane" class="hidden">
+    <div class="sheet-actions archive-actions">
+      <button type="button" id="copyDay">Kopieer dagverslag</button>
+    </div>
+    <div class="archive" id="archive"></div>
+  </div>
+</aside>
+<section class="sheet" id="sheet" aria-live="polite">
+  <div class="meta">
+    <div><h3 id="who"></h3><p class="muted" id="roleLine"></p></div>
+    <span class="badge" id="statusBadge">WERKT</span>
+  </div>
+  <p class="muted" id="taskLine"></p>
+  <div class="track"><div class="fill" id="sheetFill"></div></div>
+  <div class="checks" id="checks"></div>
+  <textarea id="out" spellcheck="false"></textarea>
+  <div id="vaultBox" class="hidden">
+    <div class="archive" id="sheetArchive"></div>
+  </div>
+  <input id="noteInput" type="text" maxlength="140" placeholder="Snelle notitie of extra taak" />
+  <ul class="notes" id="notes"></ul>
+  <div class="sheet-actions">
+    <button id="addNote" type="button">Notitie toevoegen</button>
+    <button id="startTask" type="button">Nieuwe taak starten</button>
+    <button id="toVault" type="button">Naar Kluis</button>
+    <button class="ghost" id="copy" type="button">Kopieer</button>
+    <button class="ghost" id="resetDraft" type="button">Reset</button>
+    <button class="ghost" id="closeSheet" type="button">Sluit</button>
+  </div>
+</section>
+<div class="dock">
+  <div class="pills" id="viewPills">
+    <button type="button" data-view="overview" class="on">Overzicht</button>
+  </div>
+  <div class="where"><h2 id="where">Studio Velo</h2><p id="sub">16 werknemers. Tik een bureau. Niets wordt verstuurd.</p></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="/js/office.js"></script>
+</body>
+</html>
