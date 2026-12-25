@@ -1,408 +1,74 @@
-<!doctype html>
-<html lang="nl">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
-<title>Studio Velo kantoor</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b16'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2322d3ee' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23fbbf24'/%3E%3Cpath d='M14 44c6-10 30-10 36 0' fill='none' stroke='%2334d399' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
-<style>
-  :root{
-    --bg:#070b16; --panel:#10182cf2; --line:#3a5690; --text:#e8eefc; --muted:#9aabc8;
-    --cyan:#22d3ee; --emerald:#34d399; --amber:#fbbf24; --violet:#a78bfa; --green:#4ade80;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,sans-serif;overflow:hidden}
-  canvas{width:100%;height:100%;display:block;touch-action:none}
-  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-  .lbl{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;cursor:pointer}
-  .dept-lbl{font-weight:800;letter-spacing:.08em;font-size:13px;padding:4px 10px;border-radius:999px;background:#071018cc;border:1px solid currentColor;text-shadow:0 0 12px currentColor}
-  .bot-lbl{min-width:92px;padding:4px 7px 5px;border-radius:10px;background:#071018e6;border:1px solid #2c3d66;box-shadow:0 8px 20px #0008}
-  .bot-lbl b{display:block;font-size:11px;line-height:1.1}
-  .bot-lbl .st{display:inline-block;margin-top:2px;font-size:9px;font-weight:800;letter-spacing:.06em;padding:1px 5px;border-radius:999px}
-  .bot-lbl .track{margin-top:4px;height:4px;border-radius:99px;background:#1c2948;overflow:hidden}
-  .bot-lbl .fill{height:100%;width:0;border-radius:99px;transition:width .2s linear}
-  .st-WACHT{background:#94a3b833;color:#cbd5e1}
-  .st-WERKT{background:#fbbf2433;color:var(--amber)}
-  .st-CONCEPT{background:#22d3ee33;color:var(--cyan)}
-  .st-KLAAR{background:#4ade8033;color:var(--green)}
-  .st-KLUIS{background:#a78bfa33;color:var(--violet)}
-  .fill-WACHT{background:#94a3b8}
-  .fill-WERKT{background:var(--amber)}
-  .fill-CONCEPT{background:var(--cyan)}
-  .fill-KLAAR,.fill-KLUIS{background:var(--green)}
-  .hub-lbl{font-size:11px;font-weight:800;letter-spacing:.12em;color:#dbeafe;text-shadow:0 0 16px #22d3ee}
-  .stats{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;z-index:4}
-  .stats div,.stats .rule{pointer-events:none;background:#10182acc;border:1px solid #2c3d66;border-radius:10px;padding:4px 8px;font-size:11px;color:var(--muted)}
-  .stats b{display:block;color:#fff;font-size:13px}
-  .stats .rule{margin-left:auto;color:#c7d7f5;border-color:#3a5690}
-  .team-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:6;pointer-events:auto;border:1px solid #3a5690;background:#12182ce6;color:#fff;border-radius:999px;min-height:36px;padding:0 12px}
-  .dock{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;flex-direction:column;gap:8px;background:#12182ce6;border:1px solid #3a5690;border-radius:16px;padding:8px}
-  .pills{display:flex;gap:6px;flex-wrap:wrap}
-  .pills button,.sheet-actions button,.team-btn,.close{border:0;border-radius:999px;min-height:36px;padding:0 12px;background:#e8eefc;color:#10131c;font-weight:700}
-  .sheet-actions button:disabled{opacity:.45}
-  .pills button{background:#1b2744;color:#dbe7ff;border:1px solid #3a5690;flex:1 1 auto}
-  .pills button.on{background:#e8eefc;color:#10131c}
-  .where h2,.sheet h3,.team h3{margin:0;font-size:16px}
-  .where p,.muted{margin:0;color:var(--muted);font-size:12px}
-  .sheet,.team{position:fixed;z-index:7;background:var(--panel);border:1px solid #3a5690;box-shadow:0 18px 40px #000a}
-  .sheet{left:10px;right:10px;bottom:calc(124px + env(safe-area-inset-bottom));border-radius:16px;padding:12px;transform:translateY(120%);transition:transform .28s ease,visibility .28s ease;max-height:min(62dvh,560px);overflow:auto;visibility:hidden;pointer-events:none}
-  .sheet.open{transform:none;visibility:visible;pointer-events:auto}
-  .sheet .meta{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-  .sheet .badge{font-size:11px;font-weight:800;letter-spacing:.05em;padding:3px 8px;border-radius:999px}
-  .sheet .track{margin:8px 0;height:7px;border-radius:99px;background:#1c2948;overflow:hidden}
-  .sheet .fill{height:100%;width:0}
-  .sheet textarea,#noteInput{width:100%;min-height:140px;resize:vertical;white-space:pre-wrap;font:12px/1.45 ui-monospace,monospace;background:#0b1220;border:1px solid #243656;border-radius:10px;padding:8px;margin:8px 0;color:#e8eefc}
-  #noteInput{min-height:42px;margin:6px 0}
-  .checks{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-  .checks label{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:10px;background:#0d1526;border:1px solid #243656;font-size:13px;cursor:pointer}
-  .checks input{margin-top:2px}
-  .notes{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
-  .notes li{font-size:12px;color:#c9d6ef;background:#0d1526;border-radius:8px;padding:6px 8px}
-  .sheet-actions{display:flex;gap:6px;flex-wrap:wrap}
-  .sheet-actions button{flex:1 1 120px}
-  .sheet-actions .ghost,.tabs button,.filters button,.mini{background:#1b2744;color:#dbe7ff;border:1px solid #3a5690}
-  .team{top:calc(52px + env(safe-area-inset-top));right:10px;width:min(360px,calc(100vw - 20px));max-height:min(74dvh,640px);border-radius:16px;padding:12px;overflow:hidden;display:none;flex-direction:column}
-  .team.open{display:flex}
-  .team header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  .summary{font-size:12px;color:#dbe7ff;background:#0d1526;border:1px solid #243656;border-radius:10px;padding:8px;margin-bottom:8px}
-  .tabs,.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-  .tabs button,.filters button,.mini{border-radius:999px;min-height:32px;padding:0 10px;font-weight:700}
-  .tabs button.on,.filters button.on{background:#e8eefc;color:#10131c;border-color:#e8eefc}
-  .roster,.archive{overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:6px}
-  .row,.archive-item{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:7px 8px;border-radius:10px;background:#0d1526;border:1px solid #243656}
-  .row{cursor:pointer}
-  .row .track{grid-column:1/-1;height:4px;border-radius:99px;background:#1c2948;overflow:hidden}
-  .archive-item{grid-template-columns:1fr}
-  .archive-item pre,.empty{white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;margin:6px 0 0;color:#d5e2f7}
-  .feed{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;max-height:110px;overflow:auto}
-  .feed li{font-size:12px;color:#c9d6ef;background:#0d1526;border-radius:8px;padding:6px 8px}
-  .close{min-height:32px;background:#1b2744;color:#fff;border:1px solid #3a5690}
-  .hidden{display:none !important}
-  @media (min-width:900px){
-    .bot-lbl{min-width:108px}
-    .dept-lbl{font-size:15px}
-    .sheet{left:auto;right:18px;width:420px;bottom:108px;max-height:min(70dvh,640px)}
-    .team{top:58px}
-    .stats .rule{margin-left:0}
-  }
-  @media (max-width:480px){
-    .stats{padding-right:78px}
-    .stats .rule{width:100%;margin-left:0}
-    .bot-lbl{min-width:62px;padding:2px 4px 3px}
-    .bot-lbl b{font-size:10px}
-    .bot-lbl .st{font-size:8px;margin-top:1px}
-    .bot-lbl .track{margin-top:2px;height:3px}
-    .dept-lbl{font-size:10px;padding:2px 7px}
-    .dock{padding:7px}
-    .pills button{min-height:34px;padding:0 8px;font-size:12px}
-    .where h2{font-size:15px}
-    .sheet{bottom:calc(118px + env(safe-area-inset-bottom));max-height:min(58dvh,520px)}
-    .sheet textarea{min-height:88px}
-  }
-</style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<div id="labels"></div>
-<div class="stats">
-  <div>Omzet<b>€0</b></div>
-  <div>Leads<b>0</b></div>
-  <div>Offertes<b>0</b></div>
-  <div>Klanten<b>0</b></div>
-  <div class="rule">Niets wordt verstuurd</div>
-</div>
-<button class="team-btn" id="teamBtn" type="button">Team</button>
-<aside class="team" id="team" aria-label="Team en activiteit">
-  <header><h3>Team / Activiteit</h3><button class="close" id="teamClose" type="button">Sluit</button></header>
-  <div class="summary" id="teamSummary">0/27 stappen afgerond · 0 verslagen in Kluis</div>
-  <div class="tabs">
-    <button type="button" class="on" data-tab="team">Team</button>
-    <button type="button" data-tab="kluis">Kluis-archief</button>
-  </div>
-  <div id="teamPane">
-    <div class="filters" id="filters">
-      <button type="button" class="on" data-filter="all">Alles</button>
-      <button type="button" data-filter="Verkoop">Verkoop</button>
-      <button type="button" data-filter="Productie">Productie</button>
-      <button type="button" data-filter="Directie">Directie</button>
-    </div>
-    <div class="roster" id="roster"></div>
-    <ul class="feed" id="feed"></ul>
-  </div>
-  <div id="archivePane" class="hidden">
-    <div class="sheet-actions" style="margin-bottom:8px">
-      <button type="button" id="copyDay">Kopieer dagverslag</button>
-    </div>
-    <div class="archive" id="archive"></div>
-  </div>
-</aside>
-<section class="sheet" id="sheet" aria-live="polite">
-  <div class="meta">
-    <div><h3 id="who"></h3><p class="muted" id="roleLine"></p></div>
-    <span class="badge" id="statusBadge">WERKT</span>
-  </div>
-  <p class="muted" id="taskLine"></p>
-  <div class="track"><div class="fill" id="sheetFill"></div></div>
-  <div class="checks" id="checks"></div>
-  <textarea id="out" spellcheck="false"></textarea>
-  <div id="vaultBox" class="hidden">
-    <div class="archive" id="sheetArchive"></div>
-  </div>
-  <input id="noteInput" type="text" maxlength="140" placeholder="Snelle notitie of extra taak" />
-  <ul class="notes" id="notes"></ul>
-  <div class="sheet-actions">
-    <button id="addNote" type="button">Notitie toevoegen</button>
-    <button id="startTask" type="button">Nieuwe taak starten</button>
-    <button id="toVault" type="button">Naar Kluis</button>
-    <button class="ghost" id="copy" type="button">Kopieer</button>
-    <button class="ghost" id="resetDraft" type="button">Reset</button>
-    <button class="ghost" id="closeSheet" type="button">Sluit</button>
-  </div>
-</section>
-<div class="dock">
-  <div class="pills">
-    <button type="button" data-view="overview" class="on">Overzicht</button>
-    <button type="button" data-view="Verkoop">Verkoop</button>
-    <button type="button" data-view="Productie">Productie</button>
-    <button type="button" data-view="Directie">Directie</button>
-  </div>
-  <div class="where"><h2 id="where">Studio Velo</h2><p id="sub">9 werknemers. Tik een bureau. Niets wordt verstuurd.</p></div>
-</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { initTasksPanel } from "./tasks-panel.js";
 
-const STORE = "studio-velo-kantoor-v3";
+const STORE = "studio-velo-kantoor-v4";
 const DEPTS = {
-  Verkoop: { color: 0x22d3ee, css: "#22d3ee", x: -5.7, z: -3.7, w: 6.8, d: 5.8 },
-  Productie: { color: 0x34d399, css: "#34d399", x: 5.7, z: -3.7, w: 6.8, d: 5.8 },
-  Directie: { color: 0xfbbf24, css: "#fbbf24", x: 0, z: 5.05, w: 8.2, d: 5.2 }
+  Websites: { color: 0x22d3ee, css: "#22d3ee", x: -11.4, z: -8.6, w: 8.6, d: 6.4 },
+  SnelScan: { color: 0x38bdf8, css: "#38bdf8", x: 0, z: -8.6, w: 8.6, d: 6.4 },
+  Beveiliging: { color: 0xfb7185, css: "#fb7185", x: 11.4, z: -8.6, w: 8.6, d: 6.4 },
+  "Backend QA": { color: 0xa78bfa, css: "#a78bfa", x: -11.4, z: 0.1, w: 8.6, d: 6.4 },
+  Legacy: { color: 0xfbbf24, css: "#fbbf24", x: 11.4, z: 0.1, w: 8.6, d: 6.4 },
+  Leadgeneratie: { color: 0x34d399, css: "#34d399", x: -11.4, z: 8.8, w: 8.6, d: 6.4 },
+  Directie: { color: 0xf59e0b, css: "#f59e0b", x: 5.8, z: 8.8, w: 13.2, d: 6.6 }
 };
+
 const PEOPLE = [
-  { name:"Speur", role:"Onderzoek", dept:"Verkoop", x:-7.15, z:-5.15, shirt:0x3d7dff, task:"Mini-audit afronden",
-    steps:["Doelgroep & branche kiezen","Mini-audit punten invullen","Verbeterpunten samenvatten"],
-    draft:`CONCEPT · niet verstuurd.
-
-MINI-AUDIT · Studio Velo
-Bedrijf: [bedrijfsnaam]
-Plaats: [plaats]
-Branche: [vak]
-Doelgroep: lokale klanten die nu via telefoon of WhatsApp boeken
-
-1. Vindbaarheid
-- Staat [bedrijfsnaam] duidelijk met plaats en vak in de paginatitel?
-- Is het adres of werkgebied in [plaats] in één oogopslag zichtbaar?
-
-2. Vertrouwen
-- Eigen foto van werk, team of werkplaats, geen stockbeeld.
-- Eén korte zin over hoe een klant een afspraak maakt.
-
-3. Contact
-- Belknop of WhatsApp bovenaan, ook op mobiel.
-- Openingstijden of reactietijd, zonder verzonnen reviews.
-
-Verbeterpunten
-- Maak de kop: [vak] in [plaats].
-- Zet één duidelijke knop: Bel [bedrijfsnaam].
-- Houd de pagina kort: werk, gebied, contact.
-
-Niets wordt verstuurd. Omzet blijft €0.` },
-  { name:"Werv", role:"Outreach", dept:"Verkoop", x:-4.25, z:-3.55, shirt:0x3d7dff, task:"Outreachconcept controleren",
-    steps:["Korte openingsmail opstellen","Waardepropositie aanscherpen","Concept controleren zonder te versturen"],
-    draft:`CONCEPT · niet verstuurd.
-
-Onderwerp: Een eenvoudige pagina voor [bedrijfsnaam] in [plaats]
-
-Beste [bedrijfsnaam],
-
-Ik zag dat klanten in [plaats] vaak eerst online kijken voordat ze bellen. Studio Velo maakt een korte pagina voor lokale vakmensen: wie u bent, welk werk u doet, en hoe iemand contact opneemt.
-
-Wat u krijgt
-- Eén pagina, helder op telefoon en computer
-- Kop: [vak] in [plaats]
-- Knop om te bellen of een bericht te sturen
-- Geen verzonnen reviews en geen beloftes die we niet kunnen waarmaken
-
-Pakket Pagina: €349 eenmalig.
-Als u wilt, zet ik een concept klaar met uw eigen gegevens. Er gaat niets de deur uit voordat u dat zelf wilt.
-
-Met vriendelijke groet,
-Studio Velo
-
-Controle
-- Geen echte klantnaam ingevuld
-- Niet verstuurd
-- Omzet blijft €0` },
-  { name:"Volger", role:"Opvolging", dept:"Verkoop", x:-7.15, z:-2.15, shirt:0x3d7dff, task:"Opvolgconcept klaarzetten",
-    steps:["Opvolgmoment bepalen","Vriendelijke herinnering schrijven","Status bijwerken"],
-    draft:`CONCEPT · niet verstuurd.
-
-Onderwerp: Korte herinnering over de pagina voor [bedrijfsnaam]
-
-Beste [bedrijfsnaam],
-
-Een paar dagen geleden zette ik een concept klaar voor een eenvoudige pagina: [vak] in [plaats]. Ik wil alleen vragen of u er nog naar wilt kijken.
-
-Het concept blijft lokaal. Er is niets verstuurd, en er is geen betaling ontvangen.
-
-Als het nu niet uitkomt, is dat prima. Laat gerust weten of u later verder wilt.
-
-Met vriendelijke groet,
-Studio Velo
-
-Status
-- Opvolgmoment: nog te kiezen
-- Herinnering: concept
-- Niet verstuurd · Omzet €0` },
-  { name:"Bouwer", role:"Website", dept:"Productie", x:4.25, z:-5.15, shirt:0x2f8f6b, task:"One-page blueprint opleveren",
-    steps:["Pagina-indeling & secties bepalen","Mobiele & snelheidscheck","Oplever-checklist"],
-    draft:`CONCEPT · niet verstuurd.
-
-ONE-PAGE BLUEPRINT · Studio Velo
-Voor: [bedrijfsnaam] · [vak] in [plaats]
-
-Secties
-1. Kop: [vak] in [plaats]
-2. Kort: wat [bedrijfsnaam] doet, in twee zinnen
-3. Werkgebied: [plaats] en omgeving
-4. Drie diensten, zonder prijzen te verzinnen
-5. Eigen foto
-6. Contact: belknop, plaats, openingstijden
-
-Mobiel & snelheid
-- Eén kolom, grote belknop
-- Geen zware video
-- Tekst leesbaar zonder inzoomen
-- Pagina blijft licht: weinig scripts, gecomprimeerde foto
-
-Oplever-checklist
-- Titel en kop kloppen
-- Contact werkt
-- Geen placeholder meer zichtbaar bij echte oplevering
-- Concept blijft lokaal tot de klant zelf publiceert
-
-Omzet blijft €0 tot er echt betaald is.` },
-  { name:"Pen", role:"Tekst", dept:"Productie", x:7.15, z:-3.55, shirt:0x2f8f6b, task:"Landingspagina-copy schrijven",
-    steps:["Koptekst & kernbelofte","Diensten & voordelen","Call-to-action"],
-    draft:`CONCEPT · niet verstuurd.
-
-LANDINGSPAGINA · [bedrijfsnaam]
-
-Kop
-[vak] in [plaats]
-
-Kernbelofte
-[bedrijfsnaam] helpt klanten in [plaats] met duidelijk werk, een eerlijke uitleg en een snelle manier om contact op te nemen.
-
-Diensten
-- [dienst 1]: kort wat de klant krijgt
-- [dienst 2]: kort wat de klant krijgt
-- [dienst 3]: kort wat de klant krijgt
-
-Voordelen
-- U weet vooraf waar u aan toe bent
-- Werkgebied is [plaats] en omgeving
-- Contact gaat rechtstreeks, zonder omweg
-
-Call-to-action
-Bel [bedrijfsnaam] of stuur een bericht. Vertel kort wat u nodig heeft en in welke plaats.
-
-Niet geplaatst. Niets wordt verstuurd. Omzet blijft €0.` },
-  { name:"Poster", role:"Social", dept:"Productie", x:4.25, z:-2.15, shirt:0x2f8f6b, task:"Weekplanning met drie posts",
-    steps:["Drie post-ideeën uitwerken","Beeld/hook bepalen","Weekplanning klaarzetten"],
-    draft:`CONCEPT · niet verstuurd.
-
-SOCIALCONCEPTEN · [bedrijfsnaam] · [plaats]
-Niet geplaatst.
-
-Post 1 · Maandag
-Hook: Zo ziet een gewone werkdag eruit in [plaats].
-Tekst: [bedrijfsnaam] werkt aan [vak]. Eigen foto van het werk, geen stockbeeld.
-Beeld: eigen foto van gereedschap of werkplek.
-
-Post 2 · Woensdag
-Hook: Wanneer belt u ons het beste?
-Tekst: Kort uitleggen hoe een klant in [plaats] een afspraak maakt.
-Beeld: close-up van het werk, met plaatsnaam in de tekst.
-
-Post 3 · Vrijdag
-Hook: Dit doen we deze week in [plaats].
-Tekst: Eén zin over het werkgebied en één zin met de belknop.
-Beeld: eigen foto, geen klantnamen zonder toestemming.
-
-Weekplanning
-- Ma: post 1 klaarzetten
-- Wo: post 2 klaarzetten
-- Vr: post 3 klaarzetten
-Alles blijft concept. Niets wordt geplaatst of verstuurd.` },
-  { name:"Bieder", role:"Offerte", dept:"Directie", x:-2.15, z:4.15, shirt:0x1d3a66, task:"Offerteconcept klaarzetten",
-    steps:["Pakket kiezen: Pagina €349 / Plus €549 / Onderhoud €29 p/m","Scope & planning invullen","Offerteconcept klaarzetten"],
-    draft:`CONCEPT · niet verstuurd.
-
-OFFERTECONCEPT · Studio Velo
-Voor: [bedrijfsnaam] · [plaats]
-Datum: [datum]
-
-Pakketkeuze
-- Pagina: €349 eenmalig · één pagina, mobiel, belknop
-- Plus: €549 eenmalig · pagina plus extra sectie en korte teksten
-- Onderhoud: €29 per maand · kleine tekst- of fotowijzigingen
-
-Gekozen pakket: [pakket]
-
-Scope
-- Intake met eigen gegevens van [bedrijfsnaam]
-- Conceptpagina voor [vak] in [plaats]
-- Eén correctieronde
-- Oplevering pas na akkoord
-
-Planning
-- Concept: [datum]
-- Correctie: [datum]
-- Livegang alleen als de klant dat zelf wilt
-
-Niet verstuurd. Geen klant bevestigd. Omzet blijft €0.` },
-  { name:"Reken", role:"Factuur", dept:"Directie", x:2.15, z:4.15, shirt:0x1d3a66, task:"Financiële controle",
-    steps:["Kosten & uren begroten","Btw-overzicht 21% checken","Betalingsstatus controleren — €0 tot echt betaald"],
-    draft:`CONCEPT · niet verstuurd.
-
-FINANCIEEL OVERZICHT · Studio Velo
-Klant: nog geen echte klant
-Offerte: [pakket]
-
-Begroting
-- Pagina €349 excl. btw · btw 21% = €73,29 · totaal €422,29
-- Plus €549 excl. btw · btw 21% = €115,29 · totaal €664,29
-- Onderhoud €29 p/m excl. btw · btw 21% = €6,09 · totaal €35,09
-
-Uren
-- Onderzoek, bouw, tekst: intern begroot
-- Geen uren gefactureerd
-
-Betalingsstatus
-- Ontvangen: €0
-- Openstaand: €0 tot er een echte opdracht en betaling is
-- Omzet blijft €0 tot er echt betaald is
-
-Niets wordt verstuurd.` },
-  { name:"Kluis", role:"Verslagen", dept:"Directie", x:0, z:6.15, shirt:0x1d3a66, task:"Kluisarchief bijhouden",
+  { name:"Bouwer", role:"Websitebouw", dept:"Websites", x:-13.3, z:-10.1, shirt:0x2f8f6b, task:"Pagina- of Plus-blueprint",
+    steps:["Pakket kiezen: Pagina €349 / Plus €549","Mobiele indeling nalopen","Opleverchecklist lokaal houden"],
+    draft:`CONCEPT · niet verstuurd.\n\nWEBSITES · Studio Velo\nPakketten: Pagina €349 · Plus €549 · Onderhoud €29/mnd\nNog geen echte klant. Omzet blijft €0.` },
+  { name:"Pen", role:"Tekst", dept:"Websites", x:-9.5, z:-8.5, shirt:0x2f8f6b, task:"Eerlijke paginatekst",
+    steps:["Kop zonder verzonnen claims","Diensten in eigen woorden","Contactregel zonder nep-reviews"],
+    draft:`CONCEPT · niet verstuurd.\n\nTEKST · [vak] in [plaats]\nGeen verzonnen reviews. Niets wordt geplaatst.` },
+  { name:"Poster", role:"Onderhoud", dept:"Websites", x:-13.3, z:-7.1, shirt:0x2f8f6b, task:"Onderhoud €29/mnd beschrijven",
+    steps:["Kleine wijzigingen afbakenen","Wat niet in onderhoud zit","Maandstatus op €0 houden"],
+    draft:`CONCEPT · niet verstuurd.\n\nONDERHOUD · €29 per maand\nAlleen kleine tekst- of fotowijzigingen. Geen betaling ontvangen.` },
+  { name:"Speur", role:"SnelScan", dept:"SnelScan", x:-1.9, z:-10.1, shirt:0x3d7dff, task:"SnelScan €29 intern nalopen",
+    steps:["Vindbaarheid checken","Contact op mobiel checken","Korte verbeterpunten"],
+    draft:`CONCEPT · niet verstuurd.\n\nSNELSCAN · €29\nLokale checklist. Geen externe scan van andermans site.` },
+  { name:"Scan", role:"Rapport", dept:"SnelScan", x:1.9, z:-7.1, shirt:0x3d7dff, task:"Scanrapport zonder cijfers te verzinnen",
+    steps:["Bevindingen scheiden van aannames","Geen nep-scores van klanten","Rapport lokaal houden"],
+    draft:`CONCEPT · niet verstuurd.\n\nSCANRAPPORT\nAlleen eigen waarneming. Omzet blijft €0.` },
+  { name:"Slot", role:"Headers", dept:"Beveiliging", x:9.5, z:-10.1, shirt:0x9f1239, task:"Security headers nalopen",
+    steps:["CSP, nosniff en frame-opties","Referrer- en Permissions-Policy","Advies zonder live aanvalsscan"],
+    draft:`CONCEPT · niet verstuurd.\n\nBEVEILIGING · Quickscan & Hardening Basis €349\nAlleen lokale headeranalyse.` },
+  { name:"Harnas", role:".env hardening", dept:"Beveiliging", x:13.3, z:-7.1, shirt:0x9f1239, task:".env versleutelen en gitignore",
+    steps:["Plaintext .env uit git houden","AES-256-GCM envelop controleren","Sleutel niet in de repo"],
+    draft:`CONCEPT · niet verstuurd.\n\n.env HARDENING\nVersleutel met VELO_ENV_KEY. Toon nooit geheime waarden.` },
+  { name:"Tester", role:"API-tests", dept:"Backend QA", x:-13.3, z:-1.4, shirt:0x6d28d9, task:"Backend Test- & Stabiliteitspakket €695",
+    steps:["Health en office/state","Taken-validatie","Headers-check endpoint"],
+    draft:`CONCEPT · niet verstuurd.\n\nBACKEND QA · €695\nTests draaien lokaal. Geen productiegegevens.` },
+  { name:"Stabiel", role:"Stabiliteit", dept:"Backend QA", x:-9.5, z:1.5, shirt:0x6d28d9, task:"Foutpaden en 404/405",
+    steps:["Validatiefouten","Methode niet toegestaan","Statische fallback controleren"],
+    draft:`CONCEPT · niet verstuurd.\n\nSTABILITEIT\nAPI moet nette fouten geven. Omzet blijft €0.` },
+  { name:"Erf", role:"Legacy-intake", dept:"Legacy", x:9.5, z:-1.4, shirt:0xb45309, task:"Legacy alleen op offerte",
+    steps:["Huidige stack beschrijven","Risico's zonder beloftes","Offertepad kiezen"],
+    draft:`CONCEPT · niet verstuurd.\n\nLEGACY MODERNISERING · op offerte\nGeen vaste prijs verzinnen.` },
+  { name:"Modern", role:"Modernisering", dept:"Legacy", x:13.3, z:1.5, shirt:0xb45309, task:"Migratieplan als concept",
+    steps:["Kleine eerste stap","Testdekking","Livegang alleen na akkoord"],
+    draft:`CONCEPT · niet verstuurd.\n\nMODERNISERINGSPLAN\nNog geen opdracht. Niets wordt verstuurd.` },
+  { name:"Werv", role:"Outreach", dept:"Leadgeneratie", x:-13.3, z:7.3, shirt:0x047857, task:"Outreachconcept controleren",
+    steps:["Korte openingsmail","Waarde zonder nepclaims","Niet versturen"],
+    draft:`CONCEPT · niet verstuurd.\n\nOUTREACH\nPakket Pagina €349. Geen echte klantnaam. Niets de deur uit.` },
+  { name:"Volger", role:"Opvolging", dept:"Leadgeneratie", x:-9.5, z:10.3, shirt:0x047857, task:"Opvolgconcept klaarzetten",
+    steps:["Opvolgmoment","Vriendelijke herinnering","Status lokaal"],
+    draft:`CONCEPT · niet verstuurd.\n\nOPVOLGING\nLeads blijven 0 tot er echte reactie is.` },
+  { name:"Bieder", role:"Offerte", dept:"Directie", x:2.4, z:7.4, shirt:0x1d3a66, task:"Offerteconcept klaarzetten",
+    steps:["Pakket uit de catalogus","Scope zonder extra beloftes","Niet versturen"],
+    draft:`CONCEPT · niet verstuurd.\n\nOFFERTE\nPagina €349 · Plus €549 · Onderhoud €29/mnd · SnelScan €29 · Hardening €349 · Backend QA €695 · Legacy op offerte.\nOmzet blijft €0.` },
+  { name:"Reken", role:"Factuur", dept:"Directie", x:6.0, z:10.2, shirt:0x1d3a66, task:"Financiële controle",
+    steps:["Catalogusprijzen","Btw alleen als rekenvoorbeeld","Ontvangen €0"],
+    draft:`CONCEPT · niet verstuurd.\n\nFINANCIEEL\nOntvangen: €0\nOpenstaand: €0\nOmzet blijft €0 tot er echt betaald is.` },
+  { name:"Kluis", role:"Verslagen", dept:"Directie", x:9.6, z:7.4, shirt:0x1d3a66, task:"Kluisarchief bijhouden",
     steps:["Nieuwe verslagen innemen","Dagverslag bijwerken","Archief controleren"],
-    draft:`CONCEPT · niet verstuurd.
-
-KLUIS · Studio Velo
-De kluis bewaart alleen lokale verslagen.
-Nog geen echte klant, geen betaling, omzet €0.
-Niets wordt verstuurd.` }
+    draft:`CONCEPT · niet verstuurd.\n\nKLUIS · alleen lokale verslagen.\nNog geen echte klant, omzet €0.` }
 ];
-const START = {
-  Speur:{steps:[true,false,false]}, Werv:{steps:[true,true,true]}, Volger:{steps:[true,false,false]},
-  Bouwer:{steps:[true,true,false]}, Pen:{steps:[false,false,false]}, Poster:{steps:[true,true,true]},
-  Bieder:{steps:[true,false,false]}, Reken:{steps:[true,true,false]}, Kluis:{steps:[false,false,false]}
-};
+
+const START = Object.fromEntries(PEOPLE.map((p, i) => [p.name, { steps: [i % 2 === 0, false, false] }]));
+const STEP_TOTAL = PEOPLE.length * 3;
 
 const canvas = document.getElementById("c");
 const labelsEl = document.getElementById("labels");
@@ -416,30 +82,29 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI / 2.12;
 controls.minDistance = 4.5;
-controls.maxDistance = 78;
+controls.maxDistance = 110;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1,1), 0.52, 0.42, 0.18);
-composer.addPass(bloom);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(1,1), 0.48, 0.42, 0.18));
 
 scene.add(new THREE.AmbientLight(0x9eb4ff, 0.42));
 scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x0b1020, 0.55));
 const sun = new THREE.DirectionalLight(0xfff1dc, 1.05);
-sun.position.set(6, 18, 8);
+sun.position.set(8, 22, 10);
 scene.add(sun);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 20), new THREE.MeshStandardMaterial({ color:0x0c1324, roughness:0.92, metalness:0.08 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 34), new THREE.MeshStandardMaterial({ color:0x0c1324, roughness:0.92, metalness:0.08 }));
 floor.rotation.x = -Math.PI/2;
 scene.add(floor);
-const grid = new THREE.GridHelper(24, 24, 0x31456e, 0x1c2948);
+const grid = new THREE.GridHelper(42, 42, 0x31456e, 0x1c2948);
 grid.position.y = 0.01;
 scene.add(grid);
 
@@ -448,6 +113,7 @@ const bots = [];
 const monitors = [];
 const holos = [];
 const deptLights = [];
+const extras = [];
 
 function std(color, extra={}) {
   return new THREE.MeshStandardMaterial({ color, roughness:0.55, metalness:0.12, ...extra });
@@ -472,13 +138,7 @@ function neonRect(x,z,w,d,color) {
 function glassWalls(x,z,w,d,color) {
   const mat = new THREE.MeshPhysicalMaterial({ color, transparent:true, opacity:0.12, roughness:0.15, metalness:0.05, transmission:0.35, thickness:0.2, side:THREE.DoubleSide });
   const h = 1.15;
-  const walls = [
-    [w, h, 0.04, 0, h/2, -d/2],
-    [w, h, 0.04, 0, h/2, d/2],
-    [0.04, h, d, -w/2, h/2, 0],
-    [0.04, h, d, w/2, h/2, 0]
-  ];
-  for (const [bw,bh,bd,px,py,pz] of walls) {
+  for (const [bw,bh,bd,px,py,pz] of [[w,h,0.04,0,h/2,-d/2],[w,h,0.04,0,h/2,d/2],[0.04,h,d,-w/2,h/2,0],[0.04,h,d,w/2,h/2,0]]) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd), mat);
     m.position.set(x+px, py, z+pz);
     scene.add(m);
@@ -511,6 +171,33 @@ function chair(x,z,color) {
   g.position.set(x,0,z);
   scene.add(g);
 }
+function deptProp(name, dept) {
+  const g = new THREE.Group();
+  if (name === "SnelScan") {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 10, 40), new THREE.MeshBasicMaterial({ color: dept.color }));
+    ring.rotation.x = Math.PI/2;
+    ring.position.y = 1.4;
+    g.add(ring);
+    extras.push({ mesh: ring, spin: 0.8 });
+  } else if (name === "Beveiliging") {
+    addBox(g, 0.5, 0.7, 0.28, std(0x334155, { metalness:0.5, emissive:dept.color, emissiveIntensity:0.25 }), 0, 0.45, 0);
+    addBox(g, 0.16, 0.16, 0.08, std(0xfbbf24, { emissive:0xfbbf24, emissiveIntensity:0.8 }), 0, 0.5, 0.16);
+  } else if (name === "Backend QA") {
+    addBox(g, 0.7, 1.1, 0.4, std(0x1e1b4b, { emissive:dept.color, emissiveIntensity:0.2 }), 0, 0.6, 0);
+    for (let i=0;i<3;i++) addBox(g, 0.5, 0.08, 0.05, std(dept.color, { emissive:dept.color, emissiveIntensity:1.2 }), 0, 0.3+i*0.28, 0.22);
+  } else if (name === "Legacy") {
+    addBox(g, 0.8, 0.18, 0.5, std(0x78716c), 0, 0.2, 0);
+    addBox(g, 0.7, 0.5, 0.08, std(0x44403c, { emissive:0xfbbf24, emissiveIntensity:0.2 }), 0, 0.55, -0.1);
+  } else if (name === "Websites") {
+    addBox(g, 0.9, 0.55, 0.06, std(0x082f49, { emissive:dept.color, emissiveIntensity:0.5 }), 0, 1.2, 0);
+  } else if (name === "Leadgeneratie") {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 12), std(dept.color, { emissive:dept.color, emissiveIntensity:0.4 }));
+    cone.position.y = 0.4;
+    g.add(cone);
+  }
+  g.position.set(dept.x + dept.w/2 - 0.9, 0, dept.z - dept.d/2 + 0.9);
+  scene.add(g);
+}
 
 for (const [name, dept] of Object.entries(DEPTS)) {
   const pad = new THREE.Mesh(new THREE.BoxGeometry(dept.w, 0.08, dept.d), new THREE.MeshStandardMaterial({ color:0x152445, roughness:0.7, metalness:0.15, emissive:dept.color, emissiveIntensity:0.08 }));
@@ -520,16 +207,17 @@ for (const [name, dept] of Object.entries(DEPTS)) {
   clickable.push(pad);
   neonRect(dept.x, dept.z, dept.w, dept.d, dept.color);
   glassWalls(dept.x, dept.z, dept.w, dept.d, dept.color);
-  const light = new THREE.PointLight(dept.color, 1.4, 9, 2);
+  const light = new THREE.PointLight(dept.color, 1.35, 11, 2);
   light.position.set(dept.x, 2.2, dept.z);
   scene.add(light);
   deptLights.push(light);
   plant(dept.x - dept.w/2 + 0.45, dept.z - dept.d/2 + 0.45);
   plant(dept.x + dept.w/2 - 0.45, dept.z + dept.d/2 - 0.45);
+  deptProp(name, dept);
 }
 
 const hub = new THREE.Group();
-const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.16, 32), std(0x152445, { emissive:0x123055, emissiveIntensity:0.4 }));
+const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 0.16, 32), std(0x152445, { emissive:0x123055, emissiveIntensity:0.4 }));
 hubBase.position.y = 0.08;
 hub.add(hubBase);
 const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 18), new THREE.MeshStandardMaterial({ color:0xfbbf24, emissive:0xf59e0b, emissiveIntensity:1.8 }));
@@ -543,9 +231,8 @@ for (let i=0;i<3;i++) {
   hub.add(ring);
   rings.push(ring);
 }
-const hubLight = new THREE.PointLight(0x7dd3fc, 2.2, 10, 2);
-hubLight.position.y = 1.1;
-hub.add(hubLight);
+hub.add(new THREE.PointLight(0x7dd3fc, 2.2, 12, 2));
+hub.position.set(0, 0, 0.1);
 scene.add(hub);
 
 const vault = new THREE.Group();
@@ -555,7 +242,7 @@ addBox(vault, 0.12, 0.12, 0.06, std(0xfbbf24, { emissive:0xfbbf24, emissiveInten
 const vaultLight = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color:0xfbbf24, emissive:0xfbbf24, emissiveIntensity:2.4 }));
 vaultLight.position.set(0.28, 1.12, 0.32);
 vault.add(vaultLight);
-vault.position.set(1.7, 0, 6.7);
+vault.position.set(11.4, 0, 10.6);
 vault.userData = { kind:"vault" };
 scene.add(vault);
 clickable.push(vault);
@@ -580,10 +267,8 @@ function drawMonitor(mon, t, color) {
     const y = ((i*18 + mon.offset + t*28) % 140) + 18;
     ctx.fillRect(12, y, 80 + ((i*37)%120), 6);
   }
-  ctx.globalAlpha = 1;
   mon.tex.needsUpdate = true;
 }
-
 function makeAgent(shirt) {
   const g = new THREE.Group();
   const cloth = std(shirt);
@@ -600,11 +285,7 @@ function makeAgent(shirt) {
 }
 
 function loadState() {
-  try {
-    const raw = localStorage.getItem(STORE);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch { return null; }
 }
 const saved = loadState();
 const state = {
@@ -613,8 +294,7 @@ const state = {
   activity: saved?.activity || ["Kantoor geopend. Omzet blijft €0. Niets wordt verstuurd."]
 };
 function doneCount(steps) { return (steps || []).filter(Boolean).length; }
-function statusFromSteps(steps, archived) {
-  if (archived) return "KLUIS";
+function statusFromSteps(steps) {
   const n = doneCount(steps);
   if (n <= 0) return "WACHT";
   if (n < 3) return "WERKT";
@@ -623,7 +303,7 @@ function statusFromSteps(steps, archived) {
 function syncBot(name) {
   const st = state.bots[name];
   st.progress = Math.round(doneCount(st.steps) / 3 * 100);
-  if (st.status !== "KLUIS") st.status = statusFromSteps(st.steps, false);
+  if (st.status !== "KLUIS") st.status = statusFromSteps(st.steps);
 }
 for (const p of PEOPLE) {
   const s = saved?.bots?.[p.name];
@@ -631,7 +311,7 @@ for (const p of PEOPLE) {
   while (steps.length < 3) steps.push(false);
   state.bots[p.name] = {
     steps,
-    status: s?.status === "KLUIS" ? "KLUIS" : statusFromSteps(steps, false),
+    status: s?.status === "KLUIS" ? "KLUIS" : statusFromSteps(steps),
     progress: Math.round(doneCount(steps) / 3 * 100),
     task: p.task,
     draft: s?.draft || p.draft,
@@ -641,27 +321,12 @@ for (const p of PEOPLE) {
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify({ bots: state.bots, vault: state.vault, activity: state.activity.slice(0,24) })); } catch {}
 }
-function stepsDone() {
-  return PEOPLE.reduce((sum, p) => sum + doneCount(state.bots[p.name].steps), 0);
-}
+function stepsDone() { return PEOPLE.reduce((sum, p) => sum + doneCount(state.bots[p.name].steps), 0); }
 function dayReport() {
-  const lines = [
-    "STUDIO VELO DAGVERSLAG",
-    "CONCEPT · niet verstuurd",
-    "Omzet: €0",
-    "Niets wordt verstuurd.",
-    "",
-    stepsDone() + "/27 stappen afgerond · " + state.vault.length + " verslagen in Kluis",
-    ""
-  ];
-  if (!state.vault.length) {
-    lines.push("Kluis is leeg. Nog geen verslag afgeleverd.");
-  } else {
-    for (const item of state.vault) {
-      lines.push("---");
-      lines.push(new Date(item.at).toLocaleString("nl-NL") + " · " + item.name + " · " + item.dept);
-      lines.push(item.text);
-    }
+  const lines = ["STUDIO VELO DAGVERSLAG","CONCEPT · niet verstuurd","Omzet: €0","Niets wordt verstuurd.","", stepsDone() + "/" + STEP_TOTAL + " stappen afgerond · " + state.vault.length + " verslagen in Kluis",""];
+  if (!state.vault.length) lines.push("Kluis is leeg. Nog geen verslag afgeleverd.");
+  else for (const item of state.vault) {
+    lines.push("---", new Date(item.at).toLocaleString("nl-NL") + " · " + item.name + " · " + item.dept, item.text);
   }
   return lines.join("\n");
 }
@@ -670,7 +335,7 @@ function archiveHtml(target) {
   if (!state.vault.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "Kluis is leeg. Nog geen verslag afgeleverd. Start een taak, rond de checklist af en kies Naar Kluis. Omzet blijft €0. Niets wordt verstuurd.";
+    empty.textContent = "Kluis is leeg. Nog geen verslag afgeleverd. Omzet blijft €0. Niets wordt verstuurd.";
     target.appendChild(empty);
     return;
   }
@@ -697,11 +362,7 @@ async function copyText(text, btn) {
   try { await navigator.clipboard.writeText(text || ""); } catch {
     const ta = document.createElement("textarea"); ta.value = text || ""; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
   }
-  if (btn) {
-    const old = btn.textContent;
-    btn.textContent = "Gekopieerd";
-    setTimeout(() => btn.textContent = old, 1200);
-  }
+  if (btn) { const old = btn.textContent; btn.textContent = "Gekopieerd"; setTimeout(() => btn.textContent = old, 1200); }
 }
 function log(msg) {
   state.activity.unshift(msg);
@@ -745,10 +406,22 @@ for (const p of PEOPLE) {
   label.innerHTML = `<b></b><span class="st"></span><div class="track"><div class="fill"></div></div>`;
   labelsEl.appendChild(label);
   label.addEventListener("click", (e) => { e.stopPropagation(); openDesk(p.name); });
-  bots.push({
-    ...p, desk, agent, home: new THREE.Vector3(p.x, 0, p.z + 0.48),
-    mode:"sit", timer: 2 + Math.random()*6, walkTarget:null, label
-  });
+  bots.push({ ...p, desk, agent, home: new THREE.Vector3(p.x, 0, p.z + 0.48), mode:"sit", timer: 2 + Math.random()*6, walkTarget:null, label });
+}
+
+const pills = document.getElementById("viewPills");
+const filters = document.getElementById("filters");
+for (const name of Object.keys(DEPTS)) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.dataset.view = name;
+  btn.textContent = name;
+  pills.appendChild(btn);
+  const f = document.createElement("button");
+  f.type = "button";
+  f.dataset.filter = name;
+  f.textContent = name;
+  filters.appendChild(f);
 }
 
 for (const [name, dept] of Object.entries(DEPTS)) {
@@ -772,7 +445,7 @@ vaultLabel.addEventListener("click", (e) => { e.stopPropagation(); openDesk("Klu
 labelsEl.appendChild(vaultLabel);
 
 const leader = makeAgent(0x9fd7ff);
-leader.group.position.set(0, 0, 0.2);
+leader.group.position.set(0, 0, 0.3);
 leader.group.scale.setScalar(1.12);
 const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.03), new THREE.MeshStandardMaterial({ color:0x082f49, emissive:0x22d3ee, emissiveIntensity:1.4 }));
 tablet.position.set(0.2, 0.95, 0.12);
@@ -780,19 +453,19 @@ leader.group.add(tablet);
 scene.add(leader.group);
 
 const patrol = [
-  new THREE.Vector3(0,0,0.2),
-  new THREE.Vector3(-3.3,0,-3.6),
-  new THREE.Vector3(-5.7,0,-3.6),
-  new THREE.Vector3(0,0,0.2),
-  new THREE.Vector3(3.3,0,-3.6),
-  new THREE.Vector3(5.7,0,-3.6),
-  new THREE.Vector3(0,0,0.2),
-  new THREE.Vector3(0,0,3.3),
-  new THREE.Vector3(0,0,5.4)
+  new THREE.Vector3(0,0,0.3),
+  new THREE.Vector3(-11.4,0,-8.6),
+  new THREE.Vector3(0,0,-8.6),
+  new THREE.Vector3(11.4,0,-8.6),
+  new THREE.Vector3(0,0,0.3),
+  new THREE.Vector3(-11.4,0,0.1),
+  new THREE.Vector3(11.4,0,0.1),
+  new THREE.Vector3(-11.4,0,8.8),
+  new THREE.Vector3(5.8,0,8.8)
 ];
 let patrolIndex = 0;
 let leaderJob = null;
-const vaultPos = new THREE.Vector3(1.7, 0, 6.2);
+const vaultPos = new THREE.Vector3(11.4, 0, 10.1);
 
 let viewMode = "overview";
 let camGoal = null;
@@ -807,11 +480,11 @@ const proj = new THREE.Vector3();
 function isPortrait() { return innerHeight > innerWidth; }
 function overviewPose() {
   const portrait = isPortrait();
-  camera.fov = portrait ? 52 : 40;
+  camera.fov = portrait ? 54 : 42;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  const target = new THREE.Vector3(0, 0.35, 0.45);
-  const dir = new THREE.Vector3(0, portrait ? 0.82 : 0.74, portrait ? 0.57 : 0.67).normalize();
+  const target = new THREE.Vector3(0, 0.35, 0.4);
+  const dir = new THREE.Vector3(0, portrait ? 0.84 : 0.76, portrait ? 0.55 : 0.65).normalize();
   const corners = [];
   for (const dept of Object.values(DEPTS)) {
     for (const sx of [-1,1]) for (const sz of [-1,1]) {
@@ -819,12 +492,7 @@ function overviewPose() {
       corners.push(new THREE.Vector3(dept.x + sx*dept.w/2, 2.05, dept.z + sz*dept.d/2));
     }
   }
-  const safe = {
-    left: portrait ? 8 : 16,
-    right: innerWidth - (portrait ? 8 : 16),
-    top: portrait ? 86 : 62,
-    bottom: innerHeight - (portrait ? 128 : 100)
-  };
+  const safe = { left: portrait ? 8 : 16, right: innerWidth - (portrait ? 8 : 16), top: portrait ? 96 : 68, bottom: innerHeight - (portrait ? 150 : 108) };
   const fits = (dist) => {
     camera.position.copy(target).addScaledVector(dir, dist);
     camera.lookAt(target);
@@ -837,26 +505,18 @@ function overviewPose() {
     }
     return true;
   };
-  let lo = 8, hi = 90;
-  for (let i=0;i<18;i++) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) hi = mid; else lo = mid;
-  }
-  const dist = hi * 1.03;
+  let lo = 10, hi = 120;
+  for (let i=0;i<18;i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+  const dist = hi * 1.04;
   camera.position.copy(target).addScaledVector(dir, dist);
   camera.lookAt(target);
   return { pos: camera.position.clone(), target, dist };
 }
 function applyOverview(immediate=false) {
   const pose = overviewPose();
-  controls.maxDistance = Math.max(78, pose.dist + 8);
-  if (immediate) {
-    camera.position.copy(pose.pos);
-    controls.target.copy(pose.target);
-  } else {
-    camGoal = pose.pos;
-    targetGoal = pose.target;
-  }
+  controls.maxDistance = Math.max(110, pose.dist + 10);
+  if (immediate) { camera.position.copy(pose.pos); controls.target.copy(pose.target); }
+  else { camGoal = pose.pos; targetGoal = pose.target; }
 }
 function goView(mode) {
   viewMode = mode;
@@ -865,7 +525,7 @@ function goView(mode) {
   selected = null;
   if (mode === "overview") {
     document.getElementById("where").textContent = "Studio Velo";
-    document.getElementById("sub").textContent = "9 werknemers. Tik een bureau. Niets wordt verstuurd.";
+    document.getElementById("sub").textContent = PEOPLE.length + " werknemers. Tik een bureau. Niets wordt verstuurd.";
     applyOverview();
     return;
   }
@@ -873,7 +533,7 @@ function goView(mode) {
   document.getElementById("where").textContent = mode;
   document.getElementById("sub").textContent = "Afdeling in beeld. Tik een bureau.";
   const portrait = isPortrait();
-  camGoal = new THREE.Vector3(dept.x, portrait ? 9.5 : 7.2, dept.z + (portrait ? 7.4 : 6.2));
+  camGoal = new THREE.Vector3(dept.x, portrait ? 10.2 : 7.6, dept.z + (portrait ? 7.8 : 6.4));
   targetGoal = new THREE.Vector3(dept.x, 0.6, dept.z);
 }
 let teamTab = "team";
@@ -912,10 +572,9 @@ function updateSheet(force=false) {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = !!st.steps[i];
-    box.dataset.step = String(i);
     box.addEventListener("change", () => {
       st.steps[i] = box.checked;
-      if (st.status === "KLUIS" && !box.checked) st.status = statusFromSteps(st.steps, false);
+      if (st.status === "KLUIS" && !box.checked) st.status = statusFromSteps(st.steps);
       syncBot(selected);
       save();
       updateSheet();
@@ -940,7 +599,7 @@ function updateSheet(force=false) {
   document.getElementById("toVault").disabled = !(st.status === "CONCEPT" || st.status === "KLAAR");
 }
 function renderTeam() {
-  document.getElementById("teamSummary").textContent = stepsDone() + "/27 stappen afgerond · " + state.vault.length + (state.vault.length === 1 ? " verslag" : " verslagen") + " in Kluis";
+  document.getElementById("teamSummary").textContent = stepsDone() + "/" + STEP_TOTAL + " stappen afgerond · " + state.vault.length + (state.vault.length === 1 ? " verslag" : " verslagen") + " in Kluis";
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === teamTab));
   document.getElementById("teamPane").classList.toggle("hidden", teamTab !== "team");
   document.getElementById("archivePane").classList.toggle("hidden", teamTab !== "kluis");
@@ -952,7 +611,13 @@ function renderTeam() {
     const st = state.bots[p.name];
     const row = document.createElement("div");
     row.className = "row";
-    row.innerHTML = `<b>${p.name}</b><span class="st st-${st.status}">${st.status}</span><span class="muted">${p.role} · ${doneCount(st.steps)}/3 · ${Math.round(st.progress)}%</span><div class="track"><div class="fill fill-${st.status}" style="width:${st.progress}%"></div></div>`;
+    const name = document.createElement("b"); name.textContent = p.name;
+    const tag = document.createElement("span"); tag.className = "st st-" + st.status; tag.textContent = st.status;
+    const meta = document.createElement("span"); meta.className = "muted"; meta.textContent = p.role + " · " + doneCount(st.steps) + "/3 · " + Math.round(st.progress) + "%";
+    const track = document.createElement("div"); track.className = "track";
+    const fill = document.createElement("div"); fill.className = "fill fill-" + st.status; fill.style.width = st.progress + "%";
+    track.appendChild(fill);
+    row.append(name, tag, meta, track);
     row.addEventListener("click", () => openDesk(p.name));
     roster.appendChild(row);
   }
@@ -976,26 +641,23 @@ function updateLabels() {
     const fill = bot.label.querySelector(".fill");
     fill.style.width = st.progress + "%";
     fill.className = "fill fill-" + st.status;
-    const ox = portrait ? ((bot.name === "Werv" || bot.name === "Pen" || bot.name === "Reken") ? 0.55 : (bot.name === "Speur" || bot.name === "Bouwer" || bot.name === "Bieder" || bot.name === "Volger" || bot.name === "Poster") ? -0.35 : 0) : 0;
-    placeLabel(bot.label, bot.desk.position.x + ox, portrait ? 1.78 : 2.15, bot.desk.position.z + (portrait ? 0.05 : 0.2));
+    if (viewMode === "overview") bot.label.style.display = "none";
+    else placeLabel(bot.label, bot.desk.position.x, portrait ? 1.78 : 2.15, bot.desk.position.z + 0.15);
   }
   for (const [name, dept] of Object.entries(DEPTS)) {
-    const labelZ = name === "Directie" ? dept.z + dept.d/2 + (portrait ? 0.15 : -0.15) : dept.z - dept.d/2 - (portrait ? 1.15 : 0.35);
-    const labelX = name === "Directie" ? dept.x - 2.1 : dept.x;
-    const labelY = portrait ? (name === "Directie" ? 2.55 : 3.45) : (name === "Directie" ? 2.85 : 2.7);
-    placeLabel(dept.label, labelX, labelY, labelZ);
+    placeLabel(dept.label, dept.x, portrait ? 4.4 : 4.0, dept.z);
   }
-  placeLabel(hubLabel, 0, portrait ? 1.45 : 1.7, 0);
-  placeLabel(vaultLabel, 2.35, portrait ? 1.55 : 1.85, 7.05);
+  placeLabel(hubLabel, 0, portrait ? 1.45 : 1.7, 0.1);
+  placeLabel(vaultLabel, 11.9, portrait ? 1.55 : 1.85, 10.9);
   separateLabels();
 }
 function separateLabels() {
-  const els = [...labelsEl.querySelectorAll(".lbl")].filter((el) => el.style.display !== "none");
+  const els = [...labelsEl.querySelectorAll(".bot-lbl")].filter((el) => el.style.display !== "none");
   const items = els.map((el) => {
     const r = el.getBoundingClientRect();
     return { el, x: r.left + r.width / 2, y: r.bottom, w: r.width, h: r.height };
   });
-  for (let n = 0; n < 10; n++) {
+  for (let n = 0; n < 8; n++) {
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
         const a = items[i], b = items[j];
@@ -1023,11 +685,10 @@ function placeLabel(el, x, y, z) {
   el.style.top = ((-proj.y * 0.5 + 0.5) * innerHeight) + "px";
 }
 function resize() {
-  const w = innerWidth, h = innerHeight;
-  camera.aspect = w / h;
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false);
-  composer.setSize(w, h);
+  renderer.setSize(innerWidth, innerHeight, false);
+  composer.setSize(innerWidth, innerHeight);
   if (viewMode === "overview") applyOverview(true);
 }
 addEventListener("resize", resize);
@@ -1049,13 +710,21 @@ canvas.addEventListener("pointerup", e => {
   else if (o.userData.kind === "pad") goView(o.userData.dept);
 });
 
-document.querySelectorAll(".pills button").forEach(btn => btn.addEventListener("click", () => goView(btn.dataset.view)));
+document.getElementById("viewPills").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-view]");
+  if (btn) goView(btn.dataset.view);
+});
 document.getElementById("closeSheet").onclick = () => { sheet.classList.remove("open"); selected = null; };
-document.getElementById("teamBtn").onclick = () => { team.classList.add("open"); sheet.classList.remove("open"); };
+document.getElementById("teamBtn").onclick = () => { team.classList.add("open"); sheet.classList.remove("open"); document.getElementById("tasksPanel").classList.remove("open"); };
 document.getElementById("teamClose").onclick = () => team.classList.remove("open");
 team.classList.remove("open");
-document.querySelectorAll(".tabs button").forEach(btn => btn.addEventListener("click", () => { teamTab = btn.dataset.tab; renderTeam(); }));
-document.querySelectorAll("#filters button").forEach(btn => btn.addEventListener("click", () => { teamFilter = btn.dataset.filter; renderTeam(); }));
+document.querySelectorAll("#team .tabs button").forEach(btn => btn.addEventListener("click", () => { teamTab = btn.dataset.tab; renderTeam(); }));
+document.getElementById("filters").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-filter]");
+  if (!btn) return;
+  teamFilter = btn.dataset.filter;
+  renderTeam();
+});
 document.getElementById("copyDay").onclick = () => copyText(dayReport(), document.getElementById("copyDay"));
 document.getElementById("out").addEventListener("input", () => {
   if (!selected) return;
@@ -1065,8 +734,7 @@ document.getElementById("out").addEventListener("input", () => {
 document.getElementById("copy").onclick = () => copyText(document.getElementById("out").value || "", document.getElementById("copy"));
 document.getElementById("resetDraft").onclick = () => {
   if (!selected) return;
-  const bot = PEOPLE.find(p => p.name === selected);
-  state.bots[selected].draft = bot.draft;
+  state.bots[selected].draft = PEOPLE.find(p => p.name === selected).draft;
   save();
   updateSheet(true);
   log(selected + " zette het concept terug. Niet verstuurd.");
@@ -1137,10 +805,8 @@ function animateWalk(agent, t, moving) {
   agent.legR.rotation.x = -swing;
   agent.group.position.y = moving ? Math.abs(Math.sin(t * 10)) * 0.04 : 0;
 }
-
 function tickBots(dt) {
   for (const bot of bots) {
-    const st = state.bots[bot.name];
     bot.timer -= dt;
     if (bot.mode === "sit" && bot.timer <= 0) {
       bot.mode = Math.random() < 0.55 ? "stretch" : "walk";
@@ -1159,6 +825,7 @@ function tickBots(dt) {
 resize();
 applyOverview(true);
 renderTeam();
+initTasksPanel();
 if (state.vault.length) {
   vaultLight.material.color.set(0x4ade80);
   vaultLight.material.emissive.set(0x4ade80);
@@ -1217,8 +884,8 @@ renderer.setAnimationLoop(() => {
         viewMode = "Directie";
         document.querySelectorAll(".pills button").forEach(b => b.classList.toggle("on", b.dataset.view === "Directie"));
         document.getElementById("where").textContent = "Directie";
-        camGoal = new THREE.Vector3(0, isPortrait() ? 9.5 : 7.2, 5.05 + (isPortrait() ? 7.4 : 6.2));
-        targetGoal = new THREE.Vector3(0, 0.6, 5.05);
+        camGoal = new THREE.Vector3(5.8, isPortrait() ? 10.2 : 7.6, 8.8 + (isPortrait() ? 7.8 : 6.4));
+        targetGoal = new THREE.Vector3(5.8, 0.6, 8.8);
       } else {
         const name = leaderJob.name;
         const st = state.bots[name];
@@ -1237,21 +904,20 @@ renderer.setAnimationLoop(() => {
     }
   } else {
     const dest = patrol[patrolIndex];
-    const arrived = moveToward(leader.group, dest, 1.45, dt);
+    const arrived = moveToward(leader.group, dest, 1.55, dt);
     animateWalk(leader, t, !arrived);
     tablet.material.emissiveIntensity = 1.3 + Math.sin(t * 3) * 0.3;
     if (arrived) {
       patrolIndex = (patrolIndex + 1) % patrol.length;
       const near = bots[patrolIndex % bots.length];
-      if (sheet.classList.contains("open") === false) document.getElementById("sub").textContent = "Leider bij " + near.dept + " · verslagtablet";
+      if (!sheet.classList.contains("open")) document.getElementById("sub").textContent = "Leider bij " + near.dept + " · verslagtablet";
     }
   }
 
   rings.forEach((ring, i) => { ring.rotation.z += dt * (0.6 + i * 0.25); ring.rotation.y += dt * (0.3 + i * 0.1); });
-  const pulse = 1 + Math.sin(t * 2.2) * 0.08;
-  core.scale.setScalar(pulse);
-  hubLight.intensity = 1.8 + Math.sin(t * 2.2) * 0.5;
-  deptLights.forEach((l, i) => l.intensity = 1.2 + Math.sin(t * 1.6 + i) * 0.25);
+  extras.forEach((item) => { item.mesh.rotation.z += dt * item.spin; });
+  core.scale.setScalar(1 + Math.sin(t * 2.2) * 0.08);
+  deptLights.forEach((l, i) => l.intensity = 1.15 + Math.sin(t * 1.6 + i) * 0.25);
 
   if (camGoal) camera.position.lerp(camGoal, 0.14);
   if (targetGoal) controls.target.lerp(targetGoal, 0.14);
@@ -1262,6 +928,3 @@ renderer.setAnimationLoop(() => {
   composer.render();
   updateLabels();
 });
-</script>
-</body>
-</html>

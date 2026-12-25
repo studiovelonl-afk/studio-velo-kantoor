@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Plaintext environment and secrets — never commit
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+*.key
+.velo-env.key
+secrets/
+*.pem
+*.p12
+
+# Encrypted env may be committed only as a demo fixture without real secrets.
+# Local encrypted files stay untracked unless they are the documented sample.
+.env.enc
+!.env.enc.example
+
+# Local runtime task store
+data/tasks.json
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Local Netlify
+.netlify/
